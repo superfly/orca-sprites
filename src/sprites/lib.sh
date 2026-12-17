@@ -509,7 +509,9 @@ remote_wait_port='wait_port() {
 # be combined with `--supervise`. So: run it once for the JSON, stop that server by the PIDs
 # in its own lock files, then run `orca serve --supervise` as a service that restarts on
 # wake. The pairing identity lives in ~/.config/orca, so the code from the first run keeps
-# working against the supervised server, and after every wake.
+# working against the supervised server, and after every wake. The supervised server runs with
+# --no-pairing: from Orca 1.4.312 a start that makes a pairing offer first drops an unused offer
+# it can no longer print (Orca keeps only its hash), which would kill the code create returns.
 remote_serve='set -euo pipefail
 umask 077
 # Claude Code: trust the project folder, so the first run does not stop at the trust prompt.
@@ -550,7 +552,10 @@ sprite-env services delete "$SERVICE" >/dev/null 2>&1 || true
 # The command goes in a script because older sprite-env (0.0.x) takes only --cmd and
 # comma-separated --args, not "-- command...".
 serve_script="$HOME/.orca-serve.sh"
-printf "#!/bin/bash\nexec %q serve --supervise %s\n" "$(command -v orca-ide)" "$(printf "%q " "${serve_args[@]}")" > "$serve_script"
+supervise_args=(--supervise)
+serve_help="$(orca-ide serve --help 2>&1 || true)"
+case "$serve_help" in *--no-pairing*) supervise_args+=(--no-pairing) ;; esac
+printf "#!/bin/bash\nexec %q serve %s %s\n" "$(command -v orca-ide)" "$(printf "%q " "${supervise_args[@]}")" "$(printf "%q " "${serve_args[@]}")" > "$serve_script"
 chmod 700 "$serve_script"
 create_opts=(--cmd "$serve_script" --http-port "$ORCA_PORT" --dir "$HOME")
 # Newer sprite-env needs --restart always to bring the server back after a wake. Older
