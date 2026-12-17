@@ -40,10 +40,14 @@ So `create`:
    `daemon/daemon-v*.pid`), and checks each PID's start time against the lock file first;
 3. waits until port 8080 is free, and fails if it is not, because a supervised server waits
    while another Orca serves the profile;
-4. creates the `orca` service, `orca serve --supervise` with the same flags.
+4. creates the `orca` service, `orca serve --supervise --no-pairing` with the same flags.
 
 The pairing identity is on disk in `~/.config/orca`, so the code from step 1 works against
-the supervised server and after every wake.
+the supervised server and after every wake. The supervised server must not make a pairing
+offer of its own: from Orca 1.4.312, Orca keeps only a hash of each offer, and a start that
+makes an offer first drops an unused offer it can no longer print, which is the code from
+step 1. `--no-pairing` (in every Orca the plugin supports) skips that, and the server still
+accepts the code from step 1.
 
 ## Why the URL is public
 
@@ -250,7 +254,7 @@ url="$(sprite -o "$org" --json list --prefix "$name" | …)"   # https://<name>-
 orca-ide serve --port 8080 --project-root "$PROJECT_ROOT" \
   --pairing-address "wss://<name>-<slug>.sprites.app" --recipe-json > ~/.orca-recipe.json
 # remote: stop that detached server by its lock-file PIDs, wait for port 8080 to be free, then
-# ~/.orca-serve.sh: exec orca-ide serve --supervise --port 8080 --project-root … --pairing-address …
+# ~/.orca-serve.sh: exec orca-ide serve --supervise --no-pairing --port 8080 --project-root … --pairing-address …
 sprite-env services create orca --cmd ~/.orca-serve.sh --http-port 8080 --dir "$HOME" \
   [--restart always]   # only where sprite-env supports it; older sprite-env restarts on wake anyway
 # remote: wait for port 8080, print ~/.orca-recipe.json
